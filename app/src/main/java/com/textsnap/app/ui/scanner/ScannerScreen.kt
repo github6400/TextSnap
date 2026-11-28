@@ -92,7 +92,8 @@ fun ScannerScreen(
     onBatchSavedToNote: (Long) -> Unit,
     viewModel: ScannerViewModel = hiltViewModel()
 ) {
-    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
+    val cameraPermissionState =
+        rememberPermissionState(Manifest.permission.CAMERA)
 
     LaunchedEffect(Unit) {
         if (!cameraPermissionState.status.isGranted) {
@@ -109,8 +110,11 @@ fun ScannerScreen(
         )
     } else {
         CameraPermissionFallback(
-            shouldShowRationale = cameraPermissionState.status.shouldShowRationale,
-            onRequestPermission = { cameraPermissionState.launchPermissionRequest() },
+            shouldShowRationale =
+                cameraPermissionState.status.shouldShowRationale,
+            onRequestPermission = {
+                cameraPermissionState.launchPermissionRequest()
+            },
             onBack = onBack
         )
     }
@@ -134,17 +138,23 @@ private fun CameraCaptureContent(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var camera by remember { mutableStateOf<Camera?>(null) }
 
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val analysisExecutor = remember {
+        Executors.newSingleThreadExecutor()
+    }
 
     val imageCapture = remember {
         ImageCapture.Builder()
-            .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+            .setCaptureMode(
+                ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
+            )
             .build()
     }
 
     val imageAnalysis = remember {
         ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setBackpressureStrategy(
+                ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+            )
             .build()
             .also { analysis ->
                 analysis.setAnalyzer(analysisExecutor) { proxy ->
@@ -170,14 +180,20 @@ private fun CameraCaptureContent(
     }
 
     DisposableEffect(lifecycleOwner, useFrontCamera) {
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        val cameraProviderFuture =
+            ProcessCameraProvider.getInstance(context)
+
         val executor = ContextCompat.getMainExecutor(context)
 
         cameraProviderFuture.addListener({
             val cameraProvider = cameraProviderFuture.get()
-            val preview = Preview.Builder().build().also {
-                it.surfaceProvider = previewView.surfaceProvider
-            }
+
+            val preview = Preview.Builder()
+                .build()
+                .also {
+                    it.surfaceProvider = previewView.surfaceProvider
+                }
+
             val selector = if (useFrontCamera) {
                 CameraSelector.DEFAULT_FRONT_CAMERA
             } else {
@@ -186,6 +202,7 @@ private fun CameraCaptureContent(
 
             try {
                 cameraProvider.unbindAll()
+
                 val boundCamera = cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     selector,
@@ -193,25 +210,40 @@ private fun CameraCaptureContent(
                     imageCapture,
                     imageAnalysis
                 )
+
                 camera = boundCamera
-                boundCamera.cameraControl.enableTorch(flashEnabled && !useFrontCamera)
+
+                boundCamera.cameraControl.enableTorch(
+                    flashEnabled && !useFrontCamera
+                )
+
                 boundCamera.cameraControl.setLinearZoom(zoomLinear)
+
             } catch (e: Exception) {
-                errorMessage = "Camera initialization failed: ${e.localizedMessage}"
+                errorMessage =
+                    "Camera initialization failed: ${e.localizedMessage}"
             }
+
         }, executor)
 
         onDispose {
-            runCatching { cameraProviderFuture.get().unbindAll() }
+            runCatching {
+                cameraProviderFuture.get().unbindAll()
+            }
+            camera = null
         }
     }
 
     DisposableEffect(Unit) {
-        onDispose { analysisExecutor.shutdown() }
+        onDispose {
+            analysisExecutor.shutdown()
+        }
     }
 
     LaunchedEffect(flashEnabled, useFrontCamera) {
-        camera?.cameraControl?.enableTorch(flashEnabled && !useFrontCamera)
+        camera?.cameraControl?.enableTorch(
+            flashEnabled && !useFrontCamera
+        )
     }
 
     LaunchedEffect(zoomLinear) {
@@ -223,14 +255,24 @@ private fun CameraCaptureContent(
             .fillMaxSize()
             .background(Color.Black)
     ) {
+
         AndroidView(
             factory = {
                 previewView.apply {
                     setOnTouchListener { v, event ->
                         if (event.action == MotionEvent.ACTION_UP) {
-                            val point = meteringPointFactory.createPoint(event.x, event.y)
-                            val action = FocusMeteringAction.Builder(point).build()
-                            camera?.cameraControl?.startFocusAndMetering(action)
+
+                            val point =
+                                previewView.meteringPointFactory
+                                    .createPoint(event.x, event.y)
+
+                            val action =
+                                FocusMeteringAction.Builder(point)
+                                    .build()
+
+                            camera?.cameraControl
+                                ?.startFocusAndMetering(action)
+
                             v.performClick()
                         }
                         true
@@ -243,44 +285,69 @@ private fun CameraCaptureContent(
         ScannerReticleOverlay(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 140.dp)
+                .padding(
+                    horizontal = 24.dp,
+                    vertical = 140.dp
+                )
         )
 
         // Top Bar Controls
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 44.dp, start = 14.dp, end = 14.dp)
+                .padding(
+                    top = 44.dp,
+                    start = 14.dp,
+                    end = 14.dp
+                )
         ) {
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.55f))
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+
                     FilterChip(
                         selected = uiState.liveTextEnabled,
                         onClick = viewModel::toggleLiveText,
-                        label = { Text("Live OCR") },
+                        label = {
+                            Text("Live OCR")
+                        },
                         leadingIcon = {
-                            Icon(Icons.Default.TextFields, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Default.TextFields,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f),
+                            containerColor =
+                                Color.Black.copy(alpha = 0.5f),
                             labelColor = Color.White,
                             iconColor = Color.White,
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedContainerColor =
+                                MaterialTheme.colorScheme.primary,
                             selectedLabelColor = Color.White,
-                            selectedIconColor = Color.White
+                            selectedLeadingIconColor = Color.White
                         )
                     )
 
@@ -289,51 +356,82 @@ private fun CameraCaptureContent(
                         onClick = viewModel::toggleBatchMode,
                         label = {
                             Text(
-                                if (uiState.batchImagePaths.isEmpty()) "Batch"
-                                else "Batch (${uiState.batchImagePaths.size})"
+                                if (uiState.batchImagePaths.isEmpty()) {
+                                    "Batch"
+                                } else {
+                                    "Batch (${uiState.batchImagePaths.size})"
+                                }
                             )
                         },
                         leadingIcon = {
-                            Icon(Icons.Default.BurstMode, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Default.BurstMode,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f),
+                            containerColor =
+                                Color.Black.copy(alpha = 0.5f),
                             labelColor = Color.White,
                             iconColor = Color.White,
-                            selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                            selectedContainerColor =
+                                MaterialTheme.colorScheme.secondary,
                             selectedLabelColor = Color.White,
-                            selectedIconColor = Color.White
+                            selectedLeadingIconColor = Color.White
                         )
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+
                     IconButton(
-                        onClick = { flashEnabled = !flashEnabled },
+                        onClick = {
+                            flashEnabled = !flashEnabled
+                        },
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.55f))
                     ) {
                         Icon(
-                            imageVector = if (flashEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                            imageVector = if (flashEnabled) {
+                                Icons.Default.FlashOn
+                            } else {
+                                Icons.Default.FlashOff
+                            },
                             contentDescription = "Flash",
-                            tint = if (flashEnabled) Color(0xFFFBBF24) else Color.White
+                            tint = if (flashEnabled) {
+                                Color(0xFFFBBF24)
+                            } else {
+                                Color.White
+                            }
                         )
                     }
+
                     IconButton(
-                        onClick = { useFrontCamera = !useFrontCamera },
+                        onClick = {
+                            useFrontCamera = !useFrontCamera
+                        },
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.55f))
                     ) {
-                        Icon(Icons.Default.Cameraswitch, contentDescription = "Switch Camera", tint = Color.White)
+                        Icon(
+                            Icons.Default.Cameraswitch,
+                            contentDescription = "Switch Camera",
+                            tint = Color.White
+                        )
                     }
                 }
             }
 
             // Live Text Detection Overlay Preview
+
             AnimatedVisibility(
-                visible = uiState.liveTextEnabled && uiState.liveDetectedText.isNotBlank()
+                visible = uiState.liveTextEnabled &&
+                    uiState.liveDetectedText.isNotBlank()
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -342,10 +440,15 @@ private fun CameraCaptureContent(
                         .fillMaxWidth()
                         .padding(top = 10.dp)
                 ) {
+
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 10.dp
+                        ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+
                         Text(
                             text = uiState.liveDetectedText,
                             color = Color.White,
@@ -354,17 +457,28 @@ private fun CameraCaptureContent(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
+
                         Spacer(modifier = Modifier.width(8.dp))
+
                         Button(
-                            onClick = { viewModel.saveLiveTextAsNote(onBatchSavedToNote) },
+                            onClick = {
+                                viewModel.saveLiveTextAsNote(
+                                    onBatchSavedToNote
+                                )
+                            },
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Extract", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                "Extract",
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                 }
             }
         }
+
+        // Error Message
 
         if (errorMessage != null) {
             Surface(
@@ -383,21 +497,34 @@ private fun CameraCaptureContent(
         }
 
         // Bottom Controls: Zoom Slider + Capture Bar
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .background(Color.Black.copy(alpha = 0.6f))
-                .padding(horizontal = 24.dp, vertical = 18.dp)
+                .padding(
+                    horizontal = 24.dp,
+                    vertical = 18.dp
+                )
         ) {
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("1x", color = Color.White, style = MaterialTheme.typography.labelSmall)
+
+                Text(
+                    "1x",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall
+                )
+
                 Slider(
                     value = zoomLinear,
-                    onValueChange = { zoomLinear = it },
+                    onValueChange = {
+                        zoomLinear = it
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 8.dp),
@@ -406,7 +533,12 @@ private fun CameraCaptureContent(
                         activeTrackColor = Color(0xFF42A5F5)
                     )
                 )
-                Text("Max", color = Color.White, style = MaterialTheme.typography.labelSmall)
+
+                Text(
+                    "Max",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -416,10 +548,15 @@ private fun CameraCaptureContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
+                // Gallery Picker
+
                 IconButton(
                     onClick = {
                         galleryPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
                         )
                     },
                     modifier = Modifier
@@ -427,32 +564,58 @@ private fun CameraCaptureContent(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.16f))
                 ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery", tint = Color.White)
+                    Icon(
+                        Icons.Default.PhotoLibrary,
+                        contentDescription = "Gallery",
+                        tint = Color.White
+                    )
                 }
 
                 // Shutter Button
+
                 Surface(
                     onClick = {
                         if (!isCapturing) {
+
                             isCapturing = true
-                            val outputFile = ImageUtils.createNewScanFile(context)
-                            val outputOptions = ImageCapture.OutputFileOptions.Builder(outputFile).build()
+
+                            val outputFile =
+                                ImageUtils.createNewScanFile(context)
+
+                            val outputOptions =
+                                ImageCapture.OutputFileOptions
+                                    .Builder(outputFile)
+                                    .build()
+
                             imageCapture.takePicture(
                                 outputOptions,
                                 ContextCompat.getMainExecutor(context),
+
                                 object : ImageCapture.OnImageSavedCallback {
-                                    override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+
+                                    override fun onImageSaved(
+                                        output: ImageCapture.OutputFileResults
+                                    ) {
                                         isCapturing = false
+
                                         if (uiState.isBatchMode) {
-                                            viewModel.addBatchImage(outputFile.absolutePath)
+                                            viewModel.addBatchImage(
+                                                outputFile.absolutePath
+                                            )
                                         } else {
-                                            onImageCaptured(outputFile.absolutePath)
+                                            onImageCaptured(
+                                                outputFile.absolutePath
+                                            )
                                         }
                                     }
 
-                                    override fun onError(exception: ImageCaptureException) {
+                                    override fun onError(
+                                        exception: ImageCaptureException
+                                    ) {
                                         isCapturing = false
-                                        errorMessage = "Capture failed: ${exception.message}"
+
+                                        errorMessage =
+                                            "Capture failed: ${exception.message}"
                                     }
                                 }
                             )
@@ -462,9 +625,17 @@ private fun CameraCaptureContent(
                     color = Color.White,
                     modifier = Modifier
                         .size(74.dp)
-                        .border(4.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                        .border(
+                            4.dp,
+                            Color.White.copy(alpha = 0.45f),
+                            CircleShape
+                        )
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+
+                    Box(
+                        contentAlignment = Alignment.Center
+                    ) {
+
                         if (isCapturing || uiState.isExtractingBatch) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(32.dp),
@@ -481,16 +652,36 @@ private fun CameraCaptureContent(
                     }
                 }
 
-                if (uiState.isBatchMode && uiState.batchImagePaths.isNotEmpty()) {
+                // Batch Extract Button
+
+                if (
+                    uiState.isBatchMode &&
+                    uiState.batchImagePaths.isNotEmpty()
+                ) {
+
                     Button(
-                        onClick = { viewModel.extractBatchToNote(onBatchSavedToNote) },
+                        onClick = {
+                            viewModel.extractBatchToNote(
+                                onBatchSavedToNote
+                            )
+                        },
                         enabled = !uiState.isExtractingBatch,
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+
+                        Icon(
+                            Icons.Default.DoneAll,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Extract (${uiState.batchImagePaths.size})")
+
+                        Text(
+                            "Extract (${uiState.batchImagePaths.size})"
+                        )
                     }
+
                 } else {
                     Spacer(modifier = Modifier.size(52.dp))
                 }
@@ -500,20 +691,84 @@ private fun CameraCaptureContent(
 }
 
 @Composable
-private fun ScannerReticleOverlay(modifier: Modifier = Modifier) {
+private fun ScannerReticleOverlay(
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier = modifier) {
+
         val cornerLen = 36.dp.toPx()
         val stroke = 3.5.dp.toPx()
         val color = Color(0xFF42A5F5)
 
-        drawLine(color, Offset(0f, 0f), Offset(cornerLen, 0f), stroke, StrokeCap.Round)
-        drawLine(color, Offset(0f, 0f), Offset(0f, cornerLen), stroke, StrokeCap.Round)
-        drawLine(color, Offset(size.width - cornerLen, 0f), Offset(size.width, 0f), stroke, StrokeCap.Round)
-        drawLine(color, Offset(size.width, 0f), Offset(size.width, cornerLen), stroke, StrokeCap.Round)
-        drawLine(color, Offset(0f, size.height), Offset(cornerLen, size.height), stroke, StrokeCap.Round)
-        drawLine(color, Offset(0f, size.height - cornerLen), Offset(0f, size.height), stroke, StrokeCap.Round)
-        drawLine(color, Offset(size.width - cornerLen, size.height), Offset(size.width, size.height), stroke, StrokeCap.Round)
-        drawLine(color, Offset(size.width, size.height - cornerLen), Offset(size.width, size.height), stroke, StrokeCap.Round)
+        drawLine(
+            color,
+            Offset(0f, 0f),
+            Offset(cornerLen, 0f),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(0f, 0f),
+            Offset(0f, cornerLen),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(size.width - cornerLen, 0f),
+            Offset(size.width, 0f),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(size.width, 0f),
+            Offset(size.width, cornerLen),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(0f, size.height),
+            Offset(cornerLen, size.height),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(0f, size.height - cornerLen),
+            Offset(0f, size.height),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(size.width - cornerLen, size.height),
+            Offset(size.width, size.height),
+            stroke,
+            StrokeCap.Round
+        )
+
+        drawLine(
+            color,
+            Offset(
+                size.width,
+                size.height - cornerLen
+            ),
+            Offset(
+                size.width,
+                size.height
+            ),
+            stroke,
+            StrokeCap.Round
+        )
     }
 }
 
@@ -524,6 +779,7 @@ private fun CameraPermissionFallback(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -531,15 +787,23 @@ private fun CameraPermissionFallback(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+
         Icon(
             imageVector = Icons.Default.CameraAlt,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(56.dp)
         )
+
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Camera Access Needed", style = MaterialTheme.typography.headlineMedium)
+
+        Text(
+            "Camera Access Needed",
+            style = MaterialTheme.typography.headlineMedium
+        )
+
         Spacer(modifier = Modifier.height(8.dp))
+
         Text(
             text = if (shouldShowRationale) {
                 "TextSnap uses your camera to scan Bangla & English documents, tables, and cards offline."
@@ -549,9 +813,19 @@ private fun CameraPermissionFallback(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
         Spacer(modifier = Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onBack) { Text("Go Back") }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            Button(
+                onClick = onBack
+            ) {
+                Text("Go Back")
+            }
+
             Button(
                 onClick = {
                     if (shouldShowRationale) {
@@ -559,13 +833,24 @@ private fun CameraPermissionFallback(
                     } else {
                         val intent = Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null)
+                            Uri.fromParts(
+                                "package",
+                                context.packageName,
+                                null
+                            )
                         )
+
                         context.startActivity(intent)
                     }
                 }
             ) {
-                Text(if (shouldShowRationale) "Grant Permission" else "Open Settings")
+                Text(
+                    if (shouldShowRationale) {
+                        "Grant Permission"
+                    } else {
+                        "Open Settings"
+                    }
+                )
             }
         }
     }
